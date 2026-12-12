@@ -1,9 +1,8 @@
 #ifndef ROOTTEST_QUALIFIED_SCOPE_PAYLOAD_H
 #define ROOTTEST_QUALIFIED_SCOPE_PAYLOAD_H
 
-#include <ostream>
+#include "Argument.h"
 
-struct QualifiedScopeDictAnchor {};
 struct QualifiedScopePayloadMarker {};
 
 #endif
