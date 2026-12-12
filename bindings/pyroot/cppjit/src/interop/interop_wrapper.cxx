@@ -816,16 +816,25 @@ interop::TCppScope_t interop::GetScope(const std::string& name,
   // so e.g. ROOT::RDF can be used before its libraries are loaded, and the
   // JIT then finds their symbols only by scanning every library on the
   // search path (about half a second).
-  if (!parent_scope || parent_scope == Cpp::GetGlobalScope())
+  const bool global_lookup = !parent_scope || parent_scope == Cpp::GetGlobalScope();
+  if (global_lookup)
     TClass::GetClass(name.c_str(), true /* load */, true /* silent */);
   else if (Cpp::IsNamespace(parent_scope) || Cpp::IsClass(parent_scope))
     TClass::GetClass(
         (Cpp::GetQualifiedCompleteName(parent_scope) + "::" + name).c_str(),
         true /* load */, true /* silent */);
 
+  // Look up a qualified name directly before a failed single-identifier
+  // lookup can trigger autoparsing (for example, for std::ostream).
+  const bool qualified_lookup = global_lookup && !is_template && name.find("::") != std::string::npos;
+  if (qualified_lookup)
+    if (interop::TCppScope_t scope = Cpp::GetScopeFromCompleteName(name))
+      return scope;
+
   if (interop::TCppScope_t scope = Cpp::GetScope(name, parent_scope))
     return scope;
-  if (!parent_scope || parent_scope == Cpp::GetGlobalScope()) {
+  if (global_lookup) {
+    // The preceding lookup may have made new declarations available.
     if (interop::TCppScope_t scope = Cpp::GetScopeFromCompleteName(name))
       return scope;
   } else if (name.find('<') == std::string::npos) {
